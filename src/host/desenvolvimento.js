@@ -133,11 +133,20 @@ export function criarSistemaDeDesenvolvimento({
   const consulta = (q) => janela.matchMedia?.(q) ?? null
   const telaEstreita = consulta('(max-width: 768px)')
   const toque = consulta('(pointer: coarse)')
-  const lerAparelho = () => ({
-    modo: daUrlCelular || telaEstreita?.matches === true ? 'celular' : 'mesa',
-    ponteiro: toque?.matches === true ? 'grosso' : 'fino',
-  })
-  const aparelho = criarTela({ ...lerAparelho(), areaSegura: areaDaUrl })
+  // A escolha de quem desenvolve (?celular=1 ou a caixa Celular) vence a tela de verdade até
+  // ser desfeita: ligar um mouse não pode voltar para mesa uma moldura de celular.
+  let celularEscolhido = daUrlCelular ? true : null
+  const zero = { topo: 0, base: 0, inicio: 0, fim: 0 }
+  const lerAparelho = () => {
+    const modo = (celularEscolhido ?? telaEstreita?.matches === true) ? 'celular' : 'mesa'
+    return {
+      modo,
+      ponteiro: toque?.matches === true ? 'grosso' : 'fino',
+      // Na mesa não há área segura; no celular, a do ?area-segura (ou nenhuma).
+      areaSegura: modo === 'celular' ? (areaDaUrl ?? zero) : zero,
+    }
+  }
+  const aparelho = criarTela(lerAparelho())
   for (const q of [telaEstreita, toque]) {
     q?.addEventListener?.('change', () => aparelho.mudar(lerAparelho()))
   }
@@ -265,8 +274,11 @@ export function criarSistemaDeDesenvolvimento({
       aberta.mudar({ arquivo: entregue })
       return entregue.ref
     },
-    /** O aparelho muda (a janela falsa usa isto no seletor de celular). */
-    mudarTela: (parcial) => aparelho.mudar(parcial),
+    /** A caixa Celular da janela falsa: true, false, ou null para voltar a seguir a tela. */
+    escolherCelular(celular) {
+      celularEscolhido = celular
+      aparelho.mudar(lerAparelho())
+    },
     /** A pessoa saiu da tela cheia por conta própria. */
     sairDaTelaCheia: () => tela.mudar(false),
     mudarIdioma(novo) {
@@ -305,7 +317,7 @@ export function montarNaJanelaFalsa(app, { manifesto, alvo, janela = globalThis,
   const doc = janela.document
   // A moldura existe antes do sistema: é ela que a tela cheia do yarn dev estica.
   const moldura = doc.createElement('div')
-  const { sistema, mudarIdioma, abrirCom, sairDaTelaCheia, mudarTela } =
+  const { sistema, mudarIdioma, abrirCom, sairDaTelaCheia, escolherCelular } =
     criarSistemaDeDesenvolvimento({
       appId: app.id,
       janela,
@@ -357,7 +369,12 @@ export function montarNaJanelaFalsa(app, { manifesto, alvo, janela = globalThis,
       ...variaveisDoTema(tema),
       ...variaveisDoAccent(manifesto?.cor, { claro: tema === 'claro' }),
     }
-    for (const [nome, valor] of Object.entries(valores)) moldura.style.setProperty(nome, valor)
+    // Na moldura e no <html>: o que o app teleporta para o <body> (folha, gaveta) também
+    // precisa do tema, como no RoqueOS, onde as variáveis moram no :root.
+    for (const [nome, valor] of Object.entries(valores)) {
+      moldura.style.setProperty(nome, valor)
+      doc.documentElement.style?.setProperty?.(nome, valor)
+    }
     moldura.dataset.rosTema = tema
     temas.value = tema
   }
@@ -378,11 +395,23 @@ export function montarNaJanelaFalsa(app, { manifesto, alvo, janela = globalThis,
     moldura.classList.toggle('ros-dev-janela--celular', ligado)
     celular.checked = ligado
   }
-  aplicarCelular(sistema.tela.modo() === 'celular')
-  celular.addEventListener('change', () => {
-    aplicarCelular(celular.checked)
-    mudarTela({ modo: celular.checked ? 'celular' : 'mesa' })
-  })
+  // A área segura também vai para o CSS, na forma que o app check exige que o app leia
+  // (`var(--safe-area-inset-bottom, env(...))`): no app nativo é ele quem define estas.
+  const aplicarAreaSegura = ({ topo, base, inicio, fim }) => {
+    const rtl = doc.documentElement.dir === 'rtl'
+    const lados = { top: topo, bottom: base, left: rtl ? fim : inicio, right: rtl ? inicio : fim }
+    for (const [lado, px] of Object.entries(lados)) {
+      doc.documentElement.style?.setProperty?.(`--safe-area-inset-${lado}`, `${px}px`)
+    }
+  }
+  const aplicarAparelho = () => {
+    aplicarCelular(sistema.tela.modo() === 'celular')
+    aplicarAreaSegura(sistema.tela.areaSegura())
+  }
+  aplicarAparelho()
+  sistema.tela.aoMudar(aplicarAparelho)
+  // Marcada força o celular; desmarcada volta a seguir a tela de verdade.
+  celular.addEventListener('change', () => escolherCelular(celular.checked ? true : null))
   // A caixa vai com o nome ao lado, e o rótulo inteiro é clicável.
   const rotuloDoCelular = doc.createElement('label')
   rotuloDoCelular.className = 'ros-dev-celular'

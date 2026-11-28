@@ -16,7 +16,7 @@
 // `inicio` e `fim` seguem a direção do texto (no árabe, `inicio` é a direita).
 //
 // O "celular" do sistema troca o menu da esquerda pela gaveta. Dentro da mesa, a casca
-// ainda vira compacta quando a janela fica estreita (ver CASCA em src/atalhos.js): isso é
+// ainda vira compacta quando a janela fica estreita (CASCA_COMPACTA_ABAIXO, em src/casca.js): isso é
 // medida do app, e é a única que ele faz.
 
 export const MODOS_DE_TELA = Object.freeze(['mesa', 'celular'])

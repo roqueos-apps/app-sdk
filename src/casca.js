@@ -4,12 +4,18 @@
 // largura que quiser), recolhe num trilho de ícones ou esconde, e que no celular vira um
 // cabeçalho com gaveta. No RoqueOS ela é a `ROSAppShell`; num app de fora, a peça do
 // `@roqueos-apps/ui`. Os dois lados leem daqui o que precisa ser igual, e o RoqueOS tem
-// um teste que reprova quando a casca dele se afasta destes números.
+// um teste que reprova quando a casca dele se afasta destes números
+// (`tests/unit/architecture/casca-e-temas-do-sdk.spec.js`, desde que ele pina a 0.4.0).
 //
 // Persistência: o app guarda a escolha pelo `armazenamento`, na chave CHAVE_DA_CASCA,
 // em JSON `{ "modo": "trilho", "largura": 260 }`. A largura lida volta presa aos limites
 // do app, e o modo fora da lista volta ao padrão: a chave gravada por outra versão não
 // abre um menu de 2000px.
+//
+// Dentro do RoqueOS a casca guarda em duas preferências (`<base>-modo` e
+// `<base>-sidebar-width`). O app que sai do núcleo e já tinha casca lá dentro traz as duas
+// para esta chave uma vez, pelas `CHAVES_ANTIGAS` do sistema do RoqueOS, como as Notas
+// trouxeram as preferências delas: ninguém perde o menu que tinha.
 
 /** Os três estados do menu no desktop. */
 export const MODOS_DA_CASCA = Object.freeze(['aberto', 'trilho', 'escondido'])

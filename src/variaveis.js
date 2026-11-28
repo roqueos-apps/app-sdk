@@ -64,13 +64,13 @@ export const VARIAVEIS_DO_SISTEMA = Object.freeze([
   '--ros-border-muted',
   '--ros-border-subtle',
   '--ros-divider',
-  // As superfícies: o fundo do menu, do cabeçalho do celular e do painel opaco.
+  // As superfícies: o fundo do menu, do cabeçalho do celular, da gaveta e do painel opaco.
+  // O vidro da gaveta do RoqueOS (`--ros-drawer-bg-*`) fica fora de propósito: no `:root`
+  // ele é escuro em todo tema, e é a ROSDrawer quem troca no claro. Um app que lesse dali
+  // pintaria a gaveta escura no tema claro; a gaveta do kit se faz com a superfície 1.
   '--ros-surface-0',
   '--ros-surface-1-rgb',
   '--ros-bg-dark',
-  // O vidro da gaveta e a versão opaca dele no perfil leve.
-  '--ros-drawer-bg-1',
-  '--ros-drawer-bg-2',
   // Os tons de estado: o botão de perigo com texto branco (4,8:1), o texto vermelho sobre a
   // própria tinta, e o âmbar, o verde e o azul do selo e da contagem.
   '--ros-danger-strong-rgb',

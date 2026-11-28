@@ -342,15 +342,15 @@ export function conferirVariaveis(raiz) {
     // como reserva. Sem ele o app fica com 0 no iPhone aberto pelo navegador, onde o app
     // nativo não está lá para definir a variável.
     for (const achado of codigo.matchAll(
-      /var\(\s*(--safe-area-[a-zA-Z0-9-]+)\s*(?:,\s*env\(\s*([a-z-]+))?/g,
+      /var\(\s*(--safe-area-[a-zA-Z0-9-]+)\s*(,[^;{}]{0,160})?/g,
     )) {
-      const [, nome, doAmbiente] = achado
+      const [, nome, reserva = ''] = achado
       const linha = linhaDe(achado.index)
       if (!VARIAVEIS_COM_RESERVA_DO_AMBIENTE.includes(nome)) {
         problemas.push(
           `${onde}:${linha} usa ${nome}, que não é da área segura (${VARIAVEIS_COM_RESERVA_DO_AMBIENTE.join(', ')})`,
         )
-      } else if (doAmbiente !== nome.slice(2)) {
+      } else if (!new RegExp(`env\\(\\s*${nome.slice(2)}\\b`).test(reserva)) {
         problemas.push(
           `${onde}:${linha} usa ${nome} sem a reserva do ambiente: escreva var(${nome}, env(${nome.slice(2)}))`,
         )
@@ -368,6 +368,13 @@ export function conferirVariaveis(raiz) {
     for (const achado of declaracoes) {
       problemas.push(
         `${onde}:${linhaDe(achado.index + achado[0].indexOf('--ros-'))} declara ${achado[1]}: o prefixo --ros- é do sistema, a variável do app usa outro`,
+      )
+    }
+    // E declarar zera o valor do app nativo para o documento inteiro, do mesmo jeito que um
+    // --ros- declarado repinta o desktop: a área segura é do sistema.
+    for (const achado of codigo.matchAll(/(?:^|[\s;{'"])(--safe-area-[a-zA-Z0-9-]+)['"]?\s*:/g)) {
+      problemas.push(
+        `${onde}:${linhaDe(achado.index + achado[0].indexOf('--safe-area-'))} declara ${achado[1]}: a área segura é do sistema, o app só lê`,
       )
     }
   }

@@ -170,22 +170,22 @@ It returns `{ sistema, registro, storage, colecoes, mudarIdioma, mudarIdentidade
 
 ## 9. Constants and limits
 
-| Constant                                                                | Value                                                                                    | Where                                     |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `VERSAO_DO_CONTRATO`                                                    | `1`                                                                                      | [`src/contrato.js`](../src/contrato.js)   |
-| `IDIOMAS`                                                               | `pt-BR`, `en-US`, `es-ES`, `fr-FR`, `de-DE`, `ja-JP`, `zh-CN`, `hi-IN`, `ru-RU`, `ar-AR` | [`src/idiomas.js`](../src/idiomas.js)     |
-| `IDIOMA_CANONICO`, `IDIOMA_DE_RECUO`                                    | `pt-BR`, `en-US`                                                                         | [`src/idiomas.js`](../src/idiomas.js)     |
-| `TAMANHO_MAXIMO_DE_ANEXO`                                               | 10 MB (10 485 760 bytes)                                                                 | [`src/anexos.js`](../src/anexos.js)       |
-| `MAXIMO_DE_ACOES_DE_IA`                                                 | 6; `rotulo` up to 60 characters, `prompt` up to 2000                                     | [`src/ia.js`](../src/ia.js)               |
-| `PASTAS_DE_ARQUIVOS`                                                    | `Documentos`, `Imagens`, `Videos`                                                        | [`src/arquivos.js`](../src/arquivos.js)   |
-| file name                                                               | up to 200 characters, no `/`, `\` or NUL                                                 | [`src/arquivos.js`](../src/arquivos.js)   |
-| document id                                                             | `^[A-Za-z0-9_-]{1,128}$`; values nested at most 20 levels                                | [`src/colecoes.js`](../src/colecoes.js)   |
-| `VARIAVEIS_DO_SISTEMA`                                                  | 62 variables (13 until 0.3.0), listed in the source                                      | [`src/variaveis.js`](../src/variaveis.js) |
-| `VARIAVEIS_COM_RESERVA_DO_AMBIENTE`                                     | `--safe-area-inset-top`, `-bottom`, `-left`, `-right`                                    | [`src/variaveis.js`](../src/variaveis.js) |
-| `ATALHOS_DO_SISTEMA`                                                    | `mod+arrowleft`, `mod+arrowright`, `mod+arrowup`, `mod+arrowdown`, `mod+d`               | [`src/atalhos.js`](../src/atalhos.js)     |
-| `MODOS_DA_CASCA`, `LARGURA_DO_TRILHO`                                   | `aberto`, `trilho`, `escondido`; 64 px                                                   | [`src/casca.js`](../src/casca.js)         |
-| `CASCA_COMPACTA_ABAIXO`, `CONTEUDO_MINIMO_DA_CASCA`, `PASSO_DO_DIVISOR` | 560, 480, 16 px                                                                          | [`src/casca.js`](../src/casca.js)         |
-| `ATALHO_DA_CASCA`, `CHAVE_DA_CASCA`                                     | `mod+b` (Cmd+B on Mac, Ctrl+B elsewhere); `casca`, stored as `{ "modo", "largura" }`     | [`src/casca.js`](../src/casca.js)         |
+| Constant                                                                | Value                                                                                                                                     | Where                                     |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `VERSAO_DO_CONTRATO`                                                    | `1`                                                                                                                                       | [`src/contrato.js`](../src/contrato.js)   |
+| `IDIOMAS`                                                               | `pt-BR`, `en-US`, `es-ES`, `fr-FR`, `de-DE`, `ja-JP`, `zh-CN`, `hi-IN`, `ru-RU`, `ar-AR`                                                  | [`src/idiomas.js`](../src/idiomas.js)     |
+| `IDIOMA_CANONICO`, `IDIOMA_DE_RECUO`                                    | `pt-BR`, `en-US`                                                                                                                          | [`src/idiomas.js`](../src/idiomas.js)     |
+| `TAMANHO_MAXIMO_DE_ANEXO`                                               | 10 MB (10 485 760 bytes)                                                                                                                  | [`src/anexos.js`](../src/anexos.js)       |
+| `MAXIMO_DE_ACOES_DE_IA`                                                 | 6; `rotulo` up to 60 characters, `prompt` up to 2000                                                                                      | [`src/ia.js`](../src/ia.js)               |
+| `PASTAS_DE_ARQUIVOS`                                                    | `Documentos`, `Imagens`, `Videos`                                                                                                         | [`src/arquivos.js`](../src/arquivos.js)   |
+| file name                                                               | up to 200 characters, no `/`, `\` or NUL                                                                                                  | [`src/arquivos.js`](../src/arquivos.js)   |
+| document id                                                             | `^[A-Za-z0-9_-]{1,128}$`; values nested at most 20 levels                                                                                 | [`src/colecoes.js`](../src/colecoes.js)   |
+| `VARIAVEIS_DO_SISTEMA`                                                  | 60 variables (13 until 0.3.0), listed in the source                                                                                       | [`src/variaveis.js`](../src/variaveis.js) |
+| `VARIAVEIS_COM_RESERVA_DO_AMBIENTE`                                     | `--safe-area-inset-top`, `-bottom`, `-left`, `-right`                                                                                     | [`src/variaveis.js`](../src/variaveis.js) |
+| `ATALHOS_DO_SISTEMA`                                                    | `mod+arrowleft`, `mod+arrowright`, `mod+arrowup`, `mod+arrowdown`, `mod+d`, `mod+space` (with any Shift or Alt), `f4` (with any modifier) | [`src/atalhos.js`](../src/atalhos.js)     |
+| `MODOS_DA_CASCA`, `LARGURA_DO_TRILHO`                                   | `aberto`, `trilho`, `escondido`; 64 px                                                                                                    | [`src/casca.js`](../src/casca.js)         |
+| `CASCA_COMPACTA_ABAIXO`, `CONTEUDO_MINIMO_DA_CASCA`, `PASSO_DO_DIVISOR` | 560, 480, 16 px                                                                                                                           | [`src/casca.js`](../src/casca.js)         |
+| `ATALHO_DA_CASCA`, `CHAVE_DA_CASCA`                                     | `mod+b` (Cmd+B on Mac, Ctrl+B elsewhere); `casca`, stored as `{ "modo", "largura" }`                                                      | [`src/casca.js`](../src/casca.js)         |
 
 ## 10. Files and folders
 

@@ -224,8 +224,10 @@ describe('janela falsa', () => {
     assert.equal(ler('--ros-text-100'), variaveisDoTema('claro')['--ros-text-100'])
     // No claro o texto do accent escurece até 4,5:1 sobre a superfície clara.
     assert.notEqual(ler('--ros-app-accent-text-rgb'), '245, 158, 11')
-    // Toda variável do contrato chega à moldura, em qualquer tema.
-    for (const nome of VARIAVEIS_DO_SISTEMA) assert.notEqual(ler(nome), '', nome)
+    // O que vai teleportado para o <body> também recebe o tema: ele mora no <html> também.
+    for (const nome of VARIAVEIS_DO_SISTEMA) {
+      assert.equal(janela.document.documentElement.style.getPropertyValue(nome), ler(nome), nome)
+    }
   })
 
   test('?celular=1 e a caixa Celular põem a tela em modo celular, e o app fica sabendo', () => {
@@ -252,6 +254,34 @@ describe('janela falsa', () => {
     caixa.emitir('change')
     assert.deepEqual(vistos, ['celular', 'mesa'])
     assert.equal(moldura.classList.contains('ros-dev-janela--celular'), false)
+    // Na mesa não há área segura, no CSS também.
+    assert.deepEqual(sistema.tela.areaSegura(), { topo: 0, base: 0, inicio: 0, fim: 0 })
+    assert.equal(
+      janela.document.documentElement.style.getPropertyValue('--safe-area-inset-top'),
+      '0px',
+    )
+  })
+
+  test('a escolha da caixa Celular vence a tela até ser desfeita, e a área segura vai para o CSS', () => {
+    const janela = janelaFalsa({ href: 'http://localhost:5173/?area-segura=47,34,0,0' })
+    const { sistema } = montarNaJanelaFalsa(contador, { manifesto, janela, registro: silencioso })
+    const raiz = janela.document.documentElement
+    const caixa = janela.document.body.filhos[0].filhos[0].filhos
+      .flatMap((f) => [f, ...f.filhos])
+      .find((f) => f.atributos['aria-label'] === 'Celular')
+    caixa.checked = true
+    caixa.emitir('change')
+    assert.equal(raiz.style.getPropertyValue('--safe-area-inset-bottom'), '34px')
+    // Ligar um mouse não devolve a moldura de celular para a mesa.
+    janela.mudarMidia('(pointer: coarse)', false)
+    assert.equal(sistema.tela.modo(), 'celular')
+    // Desmarcada, a caixa volta a seguir a tela: a tela estreita põe em celular, e ela acompanha.
+    caixa.checked = false
+    caixa.emitir('change')
+    assert.equal(sistema.tela.modo(), 'mesa')
+    janela.mudarMidia('(max-width: 768px)', true)
+    assert.equal(sistema.tela.modo(), 'celular')
+    assert.equal(caixa.checked, true)
   })
 
   test('a tela segue a largura da tela e o ponteiro do navegador', () => {

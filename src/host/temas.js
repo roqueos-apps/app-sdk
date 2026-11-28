@@ -20,8 +20,6 @@ const COMUM = {
   '--ros-white-rgb': '255, 255, 255',
   '--ros-black-rgb': '0, 0, 0',
   '--ros-on-accent-rgb': '255, 255, 255',
-  '--ros-drawer-bg-1': 'rgba(22, 23, 28, .82)',
-  '--ros-drawer-bg-2': 'rgba(28, 28, 32, .98)',
   '--ros-on-danger-rgb': '255, 255, 255',
   '--ros-radius-xs': '4px',
   '--ros-radius-sm': '8px',

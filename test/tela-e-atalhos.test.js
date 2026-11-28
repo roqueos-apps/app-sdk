@@ -60,9 +60,22 @@ describe('atalhos (0.4.0)', () => {
       mod: true,
       alt: false,
       shift: false,
+      outro: false,
     })
-    // No Windows o Cmd (meta) não é o mod.
-    assert.equal(teclaDoEvento({ key: 'S', metaKey: true }).mod, false)
+    // No Windows o Cmd (meta) não é o mod: é o `outro`.
+    const cmd = teclaDoEvento({ key: 'S', metaKey: true })
+    assert.deepEqual([cmd.mod, cmd.outro], [false, true])
+    // No Mac o Alt+S chega como "ß": a letra vem da tecla física.
+    assert.equal(teclaDoEvento({ key: 'ß', code: 'KeyS', altKey: true }, { mac: true }).tecla, 's')
+  })
+
+  test('a tecla com o outro modificador (o Ctrl do Mac) não dispara o atalho puro', () => {
+    const a = criarAtalhos()
+    let n = 0
+    a.atalhos.registrar({ tecla: 'd', rotulo: 'Duplicar' }, () => n++)
+    assert.equal(a.disparar(teclaDoEvento({ key: 'd', ctrlKey: true }, { mac: true })), false)
+    assert.equal(a.disparar(teclaDoEvento({ key: 'd' }, { mac: true })), true)
+    assert.equal(n, 1)
   })
 
   test('dispara só com a janela ativa, e parar solta', () => {
@@ -90,12 +103,29 @@ describe('atalhos (0.4.0)', () => {
 
   test('a tecla do sistema e a repetida são recusadas com o código certo', () => {
     const { atalhos } = criarAtalhos()
-    for (const r of ATALHOS_DO_SISTEMA) {
+    // O que o RoqueOS escuta de verdade: o layout pega as setas e o D com Cmd/Ctrl sem olhar
+    // Shift nem Alt, a busca pega Cmd/Ctrl+Espaço, e a mesa pega o F4 com qualquer coisa.
+    const doSistema = [
+      { tecla: 'arrowleft', mod: true },
+      { tecla: 'arrowleft', mod: true, alt: true },
+      { tecla: 'arrowup', mod: true, shift: true },
+      { tecla: 'd', mod: true },
+      { tecla: 'd', mod: true, shift: true },
+      { tecla: 'space', mod: true },
+      { tecla: 'f4' },
+      { tecla: 'f4', mod: true, shift: true },
+    ]
+    for (const t of doSistema) {
       assert.throws(
-        () => atalhos.registrar({ ...r, rotulo: 'meu' }, () => {}),
+        () => atalhos.registrar({ ...t, rotulo: 'meu' }, () => {}),
         (e) => e.codigo === 'atalho-do-sistema',
+        JSON.stringify(t),
       )
     }
+    assert.equal(ATALHOS_DO_SISTEMA.length, 7)
+    // O que fica livre: a mesma tecla sem o mod.
+    assert.doesNotThrow(() => atalhos.registrar({ tecla: 'd', rotulo: 'Desenhar' }, () => {}))
+    assert.doesNotThrow(() => atalhos.registrar({ tecla: 'space', rotulo: 'Tocar' }, () => {}))
     atalhos.registrar({ tecla: 'n', rotulo: 'Nova' }, () => {})
     assert.throws(
       () => atalhos.registrar({ tecla: 'n', rotulo: 'Outra' }, () => {}),
@@ -103,7 +133,15 @@ describe('atalhos (0.4.0)', () => {
     )
     assert.deepEqual(
       atalhos.reservados().map((r) => r.combinacao),
-      ['mod+arrowleft', 'mod+arrowright', 'mod+arrowup', 'mod+arrowdown', 'mod+d'],
+      [
+        'mod+arrowleft',
+        'mod+arrowright',
+        'mod+arrowup',
+        'mod+arrowdown',
+        'mod+d',
+        'mod+space',
+        'f4',
+      ],
     )
   })
 
@@ -176,15 +214,46 @@ describe('o accent e os temas da janela falsa (0.4.0)', () => {
     return { r, g, b }
   }
 
-  test('o texto do accent dá 4,5:1, e o branco sobre o cheio também', () => {
-    for (const cor of ['#f59e0b', '#22c55e', '#007aff', '#ec4899', '#06b6d4']) {
-      const v = variaveisDoAccent(cor)
-      assert.ok(contraste(tripla(v['--ros-app-accent-text-rgb']), SUPERFICIE) >= 4.5, cor)
+  // O pior fundo em que o texto do accent aparece: a própria cor a 24% sobre a superfície.
+  const tinta = (sup, cor, t = 0.24) => ({
+    r: Math.round(sup.r + (cor.r - sup.r) * t),
+    g: Math.round(sup.g + (cor.g - sup.g) * t),
+    b: Math.round(sup.b + (cor.b - sup.b) * t),
+  })
+  const CLARA = { r: 240, g: 240, b: 243 }
+
+  test('o texto do accent dá 4,5:1 sobre a tinta dele nos dois temas, e o branco sobre o cheio', () => {
+    for (const cor of ['#f59e0b', '#22c55e', '#007aff', '#ec4899', '#06b6d4', '#5856d6']) {
+      const escuro = variaveisDoAccent(cor)
+      const claro = variaveisDoAccent(cor, { claro: true })
+      const base = tripla(escuro['--ros-app-accent-rgb'])
       assert.ok(
-        contraste({ r: 255, g: 255, b: 255 }, tripla(v['--ros-app-accent-fill-rgb'])) >= 4.5,
+        contraste(tripla(escuro['--ros-app-accent-text-rgb']), tinta(SUPERFICIE, base)) >= 4.5,
+        cor,
+      )
+      assert.ok(
+        contraste(tripla(claro['--ros-app-accent-text-rgb']), tinta(CLARA, base)) >= 4.5,
+        cor,
+      )
+      assert.ok(
+        contraste({ r: 255, g: 255, b: 255 }, tripla(escuro['--ros-app-accent-fill-rgb'])) >= 4.5,
         cor,
       )
     }
+  })
+
+  test('o accent é o mesmo que a janela do RoqueOS calcula', () => {
+    // Fixados contra o estiloDoAccent do RoqueOS em 28/11/2026: a conta aqui é uma cópia, e
+    // isto pega a cópia que se afasta.
+    assert.deepEqual(variaveisDoAccent('#f59e0b'), {
+      '--ros-app-accent-rgb': '245, 158, 11',
+      '--ros-app-accent-text-rgb': '245, 158, 11',
+      '--ros-app-accent-fill-rgb': '159, 103, 7',
+    })
+    assert.equal(
+      variaveisDoAccent('#f59e0b', { claro: true })['--ros-app-accent-text-rgb'],
+      '135, 87, 6',
+    )
   })
 
   test('cor cinza, quase branca ou inválida fica com o accent do tema', () => {

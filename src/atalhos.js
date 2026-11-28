@@ -17,7 +17,14 @@
 
 import { ErroDoSistema } from './erros.js'
 
-/** O que o RoqueOS já usa e um app não pode pegar. Muda só com o sistema. */
+/**
+ * O que o RoqueOS já usa e um app não pode pegar. Muda só com o sistema.
+ *
+ * O sistema escuta essas teclas sem olhar Shift nem Alt (o encaixe da janela pega Cmd+Shift+←
+ * do mesmo jeito que Cmd+←), então a reserva vale para toda variação com Shift e Alt. O F4
+ * (o Launchpad) vale com qualquer modificador. A lista e o código do RoqueOS são conferidos
+ * um contra o outro por um teste do RoqueOS (`casca-e-temas-do-sdk.spec.js`).
+ */
 export const ATALHOS_DO_SISTEMA = Object.freeze(
   [
     { tecla: 'arrowleft', mod: true, rotulo: 'encaixar a janela à esquerda' },
@@ -25,8 +32,14 @@ export const ATALHOS_DO_SISTEMA = Object.freeze(
     { tecla: 'arrowup', mod: true, rotulo: 'maximizar a janela' },
     { tecla: 'arrowdown', mod: true, rotulo: 'restaurar a janela' },
     { tecla: 'd', mod: true, rotulo: 'mostrar a mesa' },
-  ].map((a) => Object.freeze({ shift: false, alt: false, ...a })),
+    { tecla: 'space', mod: true, rotulo: 'abrir a busca' },
+    { tecla: 'f4', mod: false, rotulo: 'abrir o Launchpad', comQualquerMod: true },
+  ].map((a) => Object.freeze({ shift: false, alt: false, comQualquerMod: false, ...a })),
 )
+
+/** A tecla pedida cai numa reservada? Shift e Alt não importam; o mod só não importa no F4. */
+const reservadaPor = (reservados, { tecla, mod }) =>
+  reservados.find((r) => r.tecla === tecla && (r.comQualquerMod || r.mod === mod)) ?? null
 
 const MODIFICADORES = new Set(['control', 'meta', 'alt', 'shift'])
 
@@ -62,15 +75,29 @@ export function conferirAtalho(atalho) {
 
 /**
  * Lê uma tecla do navegador na forma do contrato. `mac` diz se o `mod` é o Cmd.
+ *
+ * `outro` é o modificador principal que NÃO é o `mod` (o Ctrl no Mac, o Win nos outros). Ele
+ * não faz parte de atalho nenhum, mas a tecla que chega com ele não é a tecla pura: no Mac o
+ * Ctrl+D é do sistema, e não pode disparar o "d" do app.
+ *
+ * Com Alt, a letra vem do `code` (a tecla física): no Mac o Alt+S chega como "ß" no `key`, e
+ * um atalho `alt+s` nunca casaria.
  * @param {{ key?: string, metaKey?: boolean, ctrlKey?: boolean, altKey?: boolean, shiftKey?: boolean }} e
  */
 export function teclaDoEvento(e, { mac = false } = {}) {
-  const tecla = e.key === ' ' ? 'space' : String(e.key ?? '').toLowerCase()
+  const letraFisica = /^Key([A-Z])$/.exec(e.code ?? '')
+  const tecla =
+    e.altKey && letraFisica
+      ? letraFisica[1].toLowerCase()
+      : e.key === ' '
+        ? 'space'
+        : String(e.key ?? '').toLowerCase()
   return {
     tecla,
     mod: Boolean(mac ? e.metaKey : e.ctrlKey),
     alt: Boolean(e.altKey),
     shift: Boolean(e.shiftKey),
+    outro: Boolean(mac ? e.ctrlKey : e.metaKey),
   }
 }
 
@@ -81,7 +108,6 @@ export function teclaDoEvento(e, { mac = false } = {}) {
  * @param {{ ativo?: () => boolean, reservados?: readonly object[] }} [opcoes]
  */
 export function criarAtalhos({ ativo = () => true, reservados = ATALHOS_DO_SISTEMA } = {}) {
-  const doSistema = new Set(reservados.map(combinacaoDe))
   const registrados = new Map()
 
   return {
@@ -92,10 +118,11 @@ export function criarAtalhos({ ativo = () => true, reservados = ATALHOS_DO_SISTE
           throw new ErroDoSistema('valor-invalido', 'registrar(atalho, fn): fn é a função')
         }
         const combo = combinacaoDe(a)
-        if (doSistema.has(combo)) {
+        const doSistema = reservadaPor(reservados, a)
+        if (doSistema) {
           throw new ErroDoSistema(
             'atalho-do-sistema',
-            `${combo} é do RoqueOS (${reservados.find((r) => combinacaoDe(r) === combo).rotulo})`,
+            `${combo} é do RoqueOS (${doSistema.rotulo})`,
           )
         }
         if (registrados.has(combo)) {
@@ -114,6 +141,7 @@ export function criarAtalhos({ ativo = () => true, reservados = ATALHOS_DO_SISTE
           mod: r.mod,
           shift: r.shift,
           alt: r.alt,
+          comQualquerMod: r.comQualquerMod,
           rotulo: r.rotulo,
         })),
     }),
@@ -122,7 +150,7 @@ export function criarAtalhos({ ativo = () => true, reservados = ATALHOS_DO_SISTE
      * @returns {boolean} se um atalho do app pegou
      */
     disparar(tecla, { emCampo = false } = {}) {
-      if (!ativo()) return false
+      if (!ativo() || tecla.outro) return false
       const combo = combinacaoDe(tecla)
       const entrada = registrados.get(combo)
       if (!entrada) return false
