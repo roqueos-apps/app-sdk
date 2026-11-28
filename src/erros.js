@@ -22,6 +22,8 @@ export const CODIGOS_DE_ERRO = Object.freeze({
   'nao-encontrado': 'o arquivo, o documento ou o anexo não existe (mais), ou não é deste app',
   'grande-demais': 'o conteúdo passa do tamanho que a capacidade aceita',
   indisponivel: 'o sistema não oferece isso aqui (fora do RoqueOS, por exemplo)',
+  'atalho-do-sistema': 'a tecla de atalho é do RoqueOS (mostrar a mesa, encaixar a janela)',
+  'atalho-repetido': 'o app já registrou esta tecla e ainda não soltou a anterior',
 })
 
 export class ErroDoSistema extends Error {

@@ -15,7 +15,7 @@ export {
 export { IDIOMAS, IDIOMA_CANONICO, IDIOMA_DE_RECUO, normalizarIdioma } from './idiomas.js'
 export { emModoE2E, estadoE2E } from './e2e.js'
 export { validarManifesto, CATEGORIAS, CAMADAS } from './manifesto.js'
-export { VARIAVEIS_DO_SISTEMA } from './variaveis.js'
+export { VARIAVEIS_DO_SISTEMA, VARIAVEIS_COM_RESERVA_DO_AMBIENTE } from './variaveis.js'
 // As peças das opcionais (0.2.0), para os três sistemas conferirem igual.
 export { ErroDoSistema, CODIGOS_DE_ERRO } from './erros.js'
 export { CARIMBOS, conferirCampos, conferirIdDeDocumento } from './colecoes.js'
@@ -41,6 +41,26 @@ export {
   conferirIdDeAnexo,
   gerarIdDeAnexo,
 } from './anexos.js'
+// As peças da 0.4.0: a tela, os atalhos e os números da casca de app.
+export { MODOS_DE_TELA, PONTEIROS, conferirAreaSegura, criarTela } from './tela.js'
+export {
+  ATALHOS_DO_SISTEMA,
+  combinacaoDe,
+  conferirAtalho,
+  criarAtalhos,
+  teclaDoEvento,
+} from './atalhos.js'
+export {
+  ATALHO_DA_CASCA,
+  CASCA_COMPACTA_ABAIXO,
+  CHAVE_DA_CASCA,
+  CONTEUDO_MINIMO_DA_CASCA,
+  LARGURA_DO_TRILHO,
+  MODOS_DA_CASCA,
+  PASSO_DO_DIVISOR,
+  gravarCasca,
+  lerCasca,
+} from './casca.js'
 
 const ID = /^[a-z][a-z0-9]*$/
 

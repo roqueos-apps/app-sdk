@@ -7,13 +7,54 @@ mudar a forma ou o sentido de uma capacidade é versão nova do contrato.
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-11-28
+
+O que a casca de app precisa para sair igual dentro e fora do RoqueOS: o menu da esquerda
+que abre, recolhe num trilho e esconde, e que no celular vira cabeçalho com gaveta. O
+contrato continua o 1: um app 0.3.0 monta igual, e nenhum app quebra em runtime.
+
 ### Adicionado
+
+- `tela`, opcional nova: `modo()` devolve `mesa` ou `celular`, `ponteiro()` devolve `fino`
+  ou `grosso`, `areaSegura()` devolve `{ topo, base, inicio, fim }` em px, e `aoMudar(fn)`
+  avisa a troca. Celular é decisão do RoqueOS, pela largura da tela (768), e não da janela:
+  as Notas mediam a janela e os apps de dentro a tela, e os dois já divergiam.
+- `atalhos`, opcional nova: `registrar({ tecla, mod, shift, alt, rotulo }, fn)` devolve
+  `parar()`, e o atalho só dispara com a janela do app ativa; num campo de texto só passa o
+  atalho com modificador e o Escape. A tecla que o RoqueOS usa (encaixar a janela, mostrar a
+  mesa) é recusada com o código novo `atalho-do-sistema`, e a repetida com `atalho-repetido`.
+  `reservados()` lista as do sistema.
+- Os números da casca, para o RoqueOS e o kit de interface lerem do mesmo lugar
+  (`src/casca.js`): `MODOS_DA_CASCA` (`aberto`, `trilho`, `escondido`), `LARGURA_DO_TRILHO`
+  (64), `CASCA_COMPACTA_ABAIXO` (560), `CONTEUDO_MINIMO_DA_CASCA` (480), `PASSO_DO_DIVISOR`
+  (16), `ATALHO_DA_CASCA` (Cmd+B no Mac, Ctrl+B nos outros) e `CHAVE_DA_CASCA` (`casca`,
+  no `armazenamento`, lida por `lerCasca` presa aos limites e gravada por `gravarCasca`).
+- `VARIAVEIS_DO_SISTEMA` passa de 13 para 62: o accent da janela (`--ros-app-accent-*` e
+  `--ros-on-accent-rgb`), as bordas e o hover do tema, as superfícies, o vidro da gaveta, os
+  tons de estado, e as escalas de raio, espaço, texto, movimento e desfoque. Todas já
+  existiam no `:root` do RoqueOS. Com o accent liberado, o app deixa de cravar a própria cor.
+- `VARIAVEIS_COM_RESERVA_DO_AMBIENTE`: as quatro `--safe-area-inset-*`, que vêm do app
+  nativo e não do tema.
+- A janela falsa do `yarn dev` ganha um seletor dos cinco temas do RoqueOS (as variáveis do
+  contrato com os valores de cada tema, lidos do CSS compilado do RoqueOS, e o accent
+  calculado do `cor` do app.json com o mesmo contraste da janela de verdade), a caixa
+  **Celular** e os parâmetros `?tema=`, `?celular=1` e `?area-segura=topo,base,inicio,fim`.
+- O sistema falso ganha `tela: { mudar }`, `atalhos: { disparar, ativar }` e as opções
+  `tela` e `ativa`. Atalho registrado e ouvinte da tela contam em `ouvintesVivos()`.
 
 - Documentação no padrão da família (`docs/docs.json`): o principal em inglês em `docs/` (GETTING-STARTED,
   ARCHITECTURE, REFERENCE, OPERATIONS, WHEN-IT-BREAKS, GLOSSARY, EXTENDING, INTEGRATIONS,
   THREAT-MODEL, TESTING) e o par em português em `docs/pt-BR/`. O README passa a ser em inglês,
   com o par em `README.pt-BR.md`; o CONTRIBUTING também, com o par em `docs/pt-BR/CONTRIBUTING.md`.
   Nenhuma mudança de código nem de contrato.
+
+### Mudado
+
+- O `app check` reprova `var(--safe-area-inset-*)` sem o `env()` como reserva, e qualquer
+  `--safe-area-*` fora das quatro. **Quebra o CI** do app que lê a área segura sem reserva
+  (no runtime nada muda); o conserto é `var(--safe-area-inset-bottom, env(safe-area-inset-bottom))`.
+- A mensagem de variável fora da lista aponta para `VARIAVEIS_DO_SISTEMA` em vez de listar
+  as 62.
 
 ## [0.3.0] - 2026-09-28
 

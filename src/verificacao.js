@@ -11,7 +11,7 @@ import { join, relative, sep } from 'node:path'
 import { IDIOMAS, IDIOMA_CANONICO, IDIOMAS_OBRIGATORIOS_DA_COMUNIDADE } from './idiomas.js'
 import { validarManifesto } from './manifesto.js'
 import { OPCIONAIS } from './contrato.js'
-import { VARIAVEIS_DO_SISTEMA } from './variaveis.js'
+import { VARIAVEIS_COM_RESERVA_DO_AMBIENTE, VARIAVEIS_DO_SISTEMA } from './variaveis.js'
 
 /**
  * Scripts que o npm e o yarn rodam sozinhos no `install`. O RoqueOS instala o
@@ -335,8 +335,26 @@ export function conferirVariaveis(raiz) {
     for (const achado of codigo.matchAll(/var\(\s*(--ros-[a-zA-Z0-9-]+)/g)) {
       if (VARIAVEIS_DO_SISTEMA.includes(achado[1])) continue
       problemas.push(
-        `${onde}:${linhaDe(achado.index)} usa ${achado[1]}, que não está entre as variáveis do sistema que um app pode usar (${VARIAVEIS_DO_SISTEMA.join(', ')})`,
+        `${onde}:${linhaDe(achado.index)} usa ${achado[1]}, que não está entre as variáveis do sistema que um app pode usar (a lista é VARIAVEIS_DO_SISTEMA, em src/variaveis.js do SDK)`,
       )
+    }
+    // A área segura vem do ambiente (0.4.0): só as quatro da lista, e sempre com o `env()`
+    // como reserva. Sem ele o app fica com 0 no iPhone aberto pelo navegador, onde o app
+    // nativo não está lá para definir a variável.
+    for (const achado of codigo.matchAll(
+      /var\(\s*(--safe-area-[a-zA-Z0-9-]+)\s*(?:,\s*env\(\s*([a-z-]+))?/g,
+    )) {
+      const [, nome, doAmbiente] = achado
+      const linha = linhaDe(achado.index)
+      if (!VARIAVEIS_COM_RESERVA_DO_AMBIENTE.includes(nome)) {
+        problemas.push(
+          `${onde}:${linha} usa ${nome}, que não é da área segura (${VARIAVEIS_COM_RESERVA_DO_AMBIENTE.join(', ')})`,
+        )
+      } else if (doAmbiente !== nome.slice(2)) {
+        problemas.push(
+          `${onde}:${linha} usa ${nome} sem a reserva do ambiente: escreva var(${nome}, env(${nome.slice(2)}))`,
+        )
+      }
     }
     // Declarar é pior que ler: o app está no mesmo documento, e um `--ros-white-rgb`
     // declarado no lugar errado repinta o desktop inteiro. A variável do app usa outro
