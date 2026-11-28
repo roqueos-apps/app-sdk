@@ -116,6 +116,19 @@ export const CAPACIDADES = Object.freeze({
     porque:
       'telaCheia(true | false) pede a tela cheia à janela e resolve com o estado real; emTelaCheia() diz o estado; aoMudarTelaCheia(fn) avisa quando a pessoa sai por conta própria, e devolve parar(). É o sistema quem faz, porque a tela cheia do RoqueOS escreve no <html>, o que um app não pode. Detalhes em src/janela.js.',
   },
+  // 0.4.0, para a casca de app (menu da esquerda, trilho, gaveta) sair igual dentro e fora.
+  tela: {
+    obrigatoria: false,
+    forma: { modo: FN, ponteiro: FN, areaSegura: FN, aoMudar: FN },
+    porque:
+      "modo() devolve 'mesa' ou 'celular', ponteiro() 'fino' ou 'grosso', areaSegura() { topo, base, inicio, fim } em px, e aoMudar(fn) avisa a troca e devolve parar(). Celular é decisão do RoqueOS, pela largura da TELA, e não da janela: o app que mede a própria raiz vira celular numa janela estreita do monitor. Mesmo motivo do desempenho.modoLeve. Detalhes em src/tela.js.",
+  },
+  atalhos: {
+    obrigatoria: false,
+    forma: { registrar: FN, reservados: FN },
+    porque:
+      'registrar({ tecla, mod, shift, alt, rotulo }, fn) devolve parar(), e o atalho só dispara com a janela do app ativa; a tecla que o RoqueOS usa é recusada com atalho-do-sistema. reservados() lista as do sistema. Sem isso o app escuta a window e o Ctrl+S dele salva com outra janela em foco. O atalho que alterna o menu da casca é ATALHO_DA_CASCA, igual em todo app. Detalhes em src/atalhos.js.',
+  },
 })
 
 export const OBRIGATORIAS = Object.freeze(

@@ -16,6 +16,8 @@ import { IDIOMA_CANONICO, normalizarIdioma } from '../idiomas.js'
 import { conferirPedidoDeIa } from '../ia.js'
 import { criarAbertura } from '../abertura.js'
 import { criarTelaCheia } from '../janela.js'
+import { criarTela } from '../tela.js'
+import { criarAtalhos } from '../atalhos.js'
 import { armazenamentoDoApp, armazenamentoEmMemoria } from './armazenamento.js'
 import { criarColecoesEmMemoria } from './colecoes-em-memoria.js'
 import { criarArquivosEmMemoria } from './arquivos-em-memoria.js'
@@ -28,7 +30,9 @@ export { criarBancoDeAnexos } from './anexos-em-memoria.js'
  *   appId?: string, idioma?: string, identidade?: { uid: string|null, nome: string|null },
  *   modoLeve?: boolean, colecoes?: string[], abertura?: object, agora?: () => number,
  *   pastas?: string[], telaCheiaPermitida?: boolean, bancoDeAnexos?: Map<string, Blob>,
- * }} [opcoes] `bancoDeAnexos` dividido entre dois sistemas falsos é o mesmo app
+ *   tela?: { modo?: string, ponteiro?: string, areaSegura?: object }, ativa?: boolean,
+ * }} [opcoes] `tela` é o aparelho de partida (mesa, mouse, sem área segura), e `ativa` diz
+ *   se a janela começa em foco (os atalhos só disparam nela). `bancoDeAnexos` dividido entre dois sistemas falsos é o mesmo app
  *   reaberto: o anexo guardado num o outro lê (`criarBancoDeAnexos` no pacote).
  */
 export function criarSistemaFalso({
@@ -42,6 +46,8 @@ export function criarSistemaFalso({
   pastas = [],
   telaCheiaPermitida = true,
   bancoDeAnexos,
+  tela: telaInicial = {},
+  ativa = true,
 } = {}) {
   let idiomaAtual = normalizarIdioma(idioma)
   let quem = { ...identidade }
@@ -94,6 +100,9 @@ export function criarSistemaFalso({
       return ligar && permitirTelaCheia
     },
   })
+  const aparelho = criarTela(telaInicial)
+  let janelaAtiva = ativa
+  const teclas = criarAtalhos({ ativo: () => janelaAtiva })
   let painel = null
 
   function fecharPainel() {
@@ -159,6 +168,8 @@ export function criarSistemaFalso({
     abertura: aberta.abertura,
     janela: tela.janela,
     anexos: deAnexos.anexos,
+    tela: aparelho.tela,
+    atalhos: teclas.atalhos,
   }
 
   return {
@@ -210,6 +221,16 @@ export function criarSistemaFalso({
       /** O próximo pedido é recusado, como o navegador faz sem gesto da pessoa. */
       recusar: (recusa = true) => (permitirTelaCheia = !recusa),
     },
+    /** O aparelho muda: `mudar({ modo: 'celular', ponteiro: 'grosso', areaSegura })`. */
+    tela: { mudar: (parcial) => aparelho.mudar(parcial) },
+    /**
+     * O teclado da janela: `disparar({ tecla: 's', mod: true })` é a pessoa apertando
+     * (devolve se um atalho do app pegou), e `ativar(false)` tira o foco da janela.
+     */
+    atalhos: {
+      disparar: (tecla, opcoes) => teclas.disparar(tecla, opcoes),
+      ativar: (sim = true) => (janelaAtiva = Boolean(sim)),
+    },
     /** O painel de IA aberto agora, do jeito que a pessoa mexe nele. */
     ia: {
       aberto: () => (painel ? { ...painel.entrada } : null),
@@ -230,6 +251,8 @@ export function criarSistemaFalso({
       memoria.ouvintesVivos() +
       aberta.ouvintesVivos() +
       tela.ouvintesVivos() +
+      aparelho.ouvintesVivos() +
+      teclas.ouvintesVivos() +
       (painel ? 1 : 0),
   }
 }

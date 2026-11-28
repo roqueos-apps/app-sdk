@@ -47,7 +47,7 @@ O caminho inteiro, passo a passo, está em [docs/pt-BR/COMECAR.md](docs/pt-BR/CO
 
 ## Estado e limites
 
-Versão 0.3.0 (28/09/2026), contrato 1 ([CHANGELOG.md](CHANGELOG.md)). Um app de primeira parte roda na mesma origem do RoqueOS, então a fronteira das capacidades organiza o código, mas não é fronteira de segurança; a camada de comunidade, onde o contrato vira a fronteira, ainda não existe ([SECURITY.md](SECURITY.md)). O `app check` lê o código como texto, então não vê nome de pasta montado em tempo de execução. A lista inteira está em [docs/pt-BR/ARQUITETURA.md, seção 9](docs/pt-BR/ARQUITETURA.md#9-limites-conhecidos).
+Versão 0.4.0 (28/11/2026), contrato 1 ([CHANGELOG.md](CHANGELOG.md)). Um app de primeira parte roda na mesma origem do RoqueOS, então a fronteira das capacidades organiza o código, mas não é fronteira de segurança; a camada de comunidade, onde o contrato vira a fronteira, ainda não existe ([SECURITY.md](SECURITY.md)). O `app check` lê o código como texto, então não vê nome de pasta montado em tempo de execução. A lista inteira está em [docs/pt-BR/ARQUITETURA.md, seção 9](docs/pt-BR/ARQUITETURA.md#9-limites-conhecidos).
 
 ## Documentação
 

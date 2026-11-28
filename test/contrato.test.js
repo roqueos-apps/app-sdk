@@ -10,7 +10,7 @@ import {
 import { criarSistemaFalso } from '../src/host/falso.js'
 
 describe('o contrato', () => {
-  test('as seis obrigatórias que o jogo-sdk já prova, e as opcionais da 0.2.0 e da 0.3.0', () => {
+  test('as seis obrigatórias que o jogo-sdk já prova, e as opcionais da 0.2.0, da 0.3.0 e da 0.4.0', () => {
     assert.deepEqual(OBRIGATORIAS, [
       'identidade',
       'avisar',
@@ -19,9 +19,18 @@ describe('o contrato', () => {
       'metricas',
       'armazenamento',
     ])
-    // 0.2.0 (as Notas) e 0.3.0 (anexos e janela): opcional nova é versão menor, e o contrato
-    // continua o 1.
-    assert.deepEqual(OPCIONAIS, ['colecoes', 'ia', 'arquivos', 'abertura', 'anexos', 'janela'])
+    // 0.2.0 (as Notas), 0.3.0 (anexos e janela) e 0.4.0 (tela e atalhos, para a casca):
+    // opcional nova é versão menor, e o contrato continua o 1.
+    assert.deepEqual(OPCIONAIS, [
+      'colecoes',
+      'ia',
+      'arquivos',
+      'abertura',
+      'anexos',
+      'janela',
+      'tela',
+      'atalhos',
+    ])
     assert.equal(VERSAO_DO_CONTRATO, 1)
   })
 
