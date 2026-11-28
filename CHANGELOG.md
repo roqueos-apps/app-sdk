@@ -34,8 +34,10 @@ contrato continua o 1: um app 0.3.0 monta igual, e nenhum app quebra em runtime.
   (16), `ATALHO_DA_CASCA` (Cmd+B no Mac, Ctrl+B nos outros) e `CHAVE_DA_CASCA` (`casca`,
   no `armazenamento`, lida por `lerCasca` presa aos limites e gravada por `gravarCasca`).
 - `VARIAVEIS_DO_SISTEMA` passa de 13 para 60: o accent da janela (`--ros-app-accent-*` e
-  `--ros-on-accent-rgb`), as bordas e o hover do tema, as superfícies, os tons de estado, e as escalas de raio, espaço, texto, movimento e desfoque. Todas já
-  existiam no `:root` do RoqueOS. Com o accent liberado, o app deixa de cravar a própria cor.
+  `--ros-on-accent-rgb`), as bordas e o hover do tema, as superfícies, os tons de estado, e
+  as escalas de raio, espaço, texto, movimento e desfoque. Todas já existiam no `:root` do
+  RoqueOS. Com o accent liberado, o app deixa de cravar a própria cor. O vidro da gaveta
+  (`--ros-drawer-bg-*`) fica fora: no `:root` ele é escuro em todo tema.
 - `VARIAVEIS_COM_RESERVA_DO_AMBIENTE`: as quatro `--safe-area-inset-*`, que vêm do app
   nativo e não do tema.
 - A janela falsa do `yarn dev` ganha um seletor dos cinco temas do RoqueOS (as variáveis do
