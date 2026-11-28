@@ -17,7 +17,7 @@ import {
   semComentarios,
   ehDoRoqueOS,
 } from '../src/verificacao.js'
-import { VARIAVEIS_DO_SISTEMA } from '../src/variaveis.js'
+import { VARIAVEIS_COM_RESERVA_DO_AMBIENTE } from '../src/variaveis.js'
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/app-ok', import.meta.url))
 
@@ -199,11 +199,49 @@ describe('cada regra reprova o que diz', () => {
       )
     })
     assert.deepEqual(conferirVariaveis(p), [
-      `src/x.scss:2 usa --ros-accent, que não está entre as variáveis do sistema que um app pode usar (${VARIAVEIS_DO_SISTEMA.join(', ')})`,
+      'src/x.scss:2 usa --ros-accent, que não está entre as variáveis do sistema que um app pode usar (a lista é VARIAVEIS_DO_SISTEMA, em src/variaveis.js do SDK)',
       'src/x.scss:3 declara --ros-white-rgb: o prefixo --ros- é do sistema, a variável do app usa outro',
       'src/y.js:1 declara --ros-black-rgb: o prefixo --ros- é do sistema, a variável do app usa outro',
       'src/y.js:2 declara --ros-border-dim: o prefixo --ros- é do sistema, a variável do app usa outro',
     ])
+    rmSync(p, { recursive: true })
+  })
+
+  test('a área segura só com a reserva do ambiente, e só as quatro da lista (0.4.0)', () => {
+    const p = copia((d) => {
+      escrever(
+        d,
+        'src/a.scss',
+        [
+          '.certo { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom)); }',
+          '.sem { padding-top: var(--safe-area-inset-top); }',
+          '.zero { padding-left: var(--safe-area-inset-left, 0px); }',
+          '.trocado { padding-right: var(--safe-area-inset-right, env(safe-area-inset-left)); }',
+          '.inventada { margin: var(--safe-area-topo, env(safe-area-topo)); }',
+          '.aninhada { padding-bottom: var(--safe-area-inset-bottom, max(0px, env(safe-area-inset-bottom))); }',
+          ':root { --safe-area-inset-bottom: 0px; }',
+        ].join('\n'),
+      )
+    })
+    assert.deepEqual(conferirVariaveis(p), [
+      'src/a.scss:2 usa --safe-area-inset-top sem a reserva do ambiente: escreva var(--safe-area-inset-top, env(safe-area-inset-top))',
+      'src/a.scss:3 usa --safe-area-inset-left sem a reserva do ambiente: escreva var(--safe-area-inset-left, env(safe-area-inset-left))',
+      'src/a.scss:4 usa --safe-area-inset-right sem a reserva do ambiente: escreva var(--safe-area-inset-right, env(safe-area-inset-right))',
+      `src/a.scss:5 usa --safe-area-topo, que não é da área segura (${VARIAVEIS_COM_RESERVA_DO_AMBIENTE.join(', ')})`,
+      'src/a.scss:7 declara --safe-area-inset-bottom: a área segura é do sistema, o app só lê',
+    ])
+    rmSync(p, { recursive: true })
+  })
+
+  test('as variáveis da casca (0.4.0) passam', () => {
+    const p = copia((d) => {
+      escrever(
+        d,
+        'src/casca.scss',
+        '.item--ativo { color: rgb(var(--ros-app-accent-text-rgb)); border-radius: var(--ros-radius-md); }\n',
+      )
+    })
+    assert.deepEqual(conferirVariaveis(p), [])
     rmSync(p, { recursive: true })
   })
 

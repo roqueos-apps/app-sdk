@@ -45,4 +45,87 @@ export const VARIAVEIS_DO_SISTEMA = Object.freeze([
   '--ros-surface-0-rgb',
   // O vermelho de ação destrutiva, que um tema pode mudar.
   '--ros-danger-rgb',
+
+  // 0.4.0, para a casca de app (menu da esquerda, trilho, gaveta) sair igual dos dois lados.
+  // Todas já existiam no `:root` do RoqueOS; entrar aqui só torna a dependência contrato.
+  //
+  // O accent da janela. A janela do RoqueOS publica a cor do app nestas três (ROSWindow), e
+  // o app herda: o item ativo do menu, o anel de foco e o botão de destaque saem na cor do
+  // app em qualquer tema, sem o app cravar um hex. `fill` é a versão que leva texto branco
+  // por cima (4,5:1), `text` a que serve de texto sobre o vidro, e `on-accent` o texto que
+  // vai em cima do accent puro.
+  '--ros-app-accent-rgb',
+  '--ros-app-accent-text-rgb',
+  '--ros-app-accent-fill-rgb',
+  '--ros-on-accent-rgb',
+  // As bordas e o hover do tema. Não se derivam das bases: o hover é fill .15 no padrão e
+  // .08 no Oceano, e um kit que compõe o degrau por conta própria erra em dois temas.
+  '--ros-hover-bg',
+  '--ros-border-muted',
+  '--ros-border-subtle',
+  '--ros-divider',
+  // As superfícies: o fundo do menu, do cabeçalho do celular, da gaveta e do painel opaco.
+  // O vidro da gaveta do RoqueOS (`--ros-drawer-bg-*`) fica fora de propósito: no `:root`
+  // ele é escuro em todo tema, e é a ROSDrawer quem troca no claro. Um app que lesse dali
+  // pintaria a gaveta escura no tema claro; a gaveta do kit se faz com a superfície 1.
+  '--ros-surface-0',
+  '--ros-surface-1-rgb',
+  '--ros-bg-dark',
+  // Os tons de estado: o botão de perigo com texto branco (4,8:1), o texto vermelho sobre a
+  // própria tinta, e o âmbar, o verde e o azul do selo e da contagem.
+  '--ros-danger-strong-rgb',
+  '--ros-danger-text-rgb',
+  '--ros-on-danger-rgb',
+  '--ros-warning-rgb',
+  '--ros-success-rgb',
+  '--ros-info-rgb',
+  // A escala de raio (4, 8, 12, 18, 24 e a pílula), no lugar dos 10, 16 e 20 cravados.
+  '--ros-radius-xs',
+  '--ros-radius-sm',
+  '--ros-radius-md',
+  '--ros-radius-lg',
+  '--ros-radius-xl',
+  '--ros-radius-pill',
+  // A escala de espaço, de 4 em 4.
+  '--ros-space-1',
+  '--ros-space-2',
+  '--ros-space-3',
+  '--ros-space-4',
+  '--ros-space-5',
+  '--ros-space-6',
+  '--ros-space-7',
+  '--ros-space-8',
+  '--ros-space-10',
+  '--ros-space-12',
+  // A escala de texto e os dois pesos que a casca usa.
+  '--ros-text-xs',
+  '--ros-text-sm',
+  '--ros-text-base',
+  '--ros-text-md',
+  '--ros-text-lg',
+  '--ros-font-medium',
+  '--ros-font-semibold',
+  // O movimento. O perfil leve do RoqueOS encurta as durações e zera o desfoque por estas
+  // variáveis: o app que as usa fica leve sozinho, sem receber nada por prop.
+  '--ros-duration-fast',
+  '--ros-duration-normal',
+  '--ros-duration-slow',
+  '--ros-duration-slower',
+  '--ros-ease-default',
+  '--ros-blur-lg',
+  '--ros-blur-xl',
+])
+
+// AS VARIÁVEIS QUE VÊM DO AMBIENTE, E NÃO DO TEMA (0.4.0).
+//
+// A área segura do aparelho (o entalhe e a barra do iPhone) chega como
+// `--safe-area-inset-*` pelo app nativo, e no navegador só existe o `env()`. Por isso elas
+// ficam fora da lista de cima: o RoqueOS não promete que existem no `:root` (no navegador
+// comum não existem), e o app que lê sem reserva fica com 0 no iPhone do navegador. O
+// `app check` exige a forma `var(--safe-area-inset-bottom, env(safe-area-inset-bottom))`.
+export const VARIAVEIS_COM_RESERVA_DO_AMBIENTE = Object.freeze([
+  '--safe-area-inset-top',
+  '--safe-area-inset-bottom',
+  '--safe-area-inset-left',
+  '--safe-area-inset-right',
 ])

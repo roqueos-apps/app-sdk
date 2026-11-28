@@ -9,12 +9,21 @@
 // tamanho do `app.json`, o nome no idioma atual e um seletor dos dez idiomas: é
 // assim que quem contribui vê o árabe da direita para a esquerda e o texto longo
 // do alemão sem instalar o RoqueOS.
+//
+// Desde a 0.4.0 a janela falsa também tem um seletor dos temas do RoqueOS (as variáveis
+// do contrato com os valores de cada tema, e o accent calculado do `cor` do app.json), e a
+// URL simula o aparelho: `?celular=1` põe a tela em modo celular, `?area-segura=47,34,0,0`
+// dá a área segura do iPhone (topo, base, início, fim, em px) e `?tema=claro` abre num tema.
 
 import { VERSAO_DO_CONTRATO } from '../contrato.js'
 import { IDIOMAS, normalizarIdioma } from '../idiomas.js'
 import { conferirPedidoDeIa } from '../ia.js'
 import { criarAbertura } from '../abertura.js'
 import { criarTelaCheia } from '../janela.js'
+import { criarTela } from '../tela.js'
+import { criarAtalhos, teclaDoEvento } from '../atalhos.js'
+import { TEMAS, variaveisDoTema } from './temas.js'
+import { variaveisDoAccent } from './accent.js'
 import { armazenamentoDoApp, armazenamentoEmMemoria, storageDoNavegador } from './armazenamento.js'
 import { criarColecoesEmMemoria } from './colecoes-em-memoria.js'
 import { criarArquivosEmMemoria } from './arquivos-em-memoria.js'
@@ -64,6 +73,13 @@ export function criarSistemaDeDesenvolvimento({
   // direto em outro idioma, e de mandar o link para quem revisa a tradução.
   const daUrl = parametro('idioma')
   const daUrlLeve = parametro('leve') === '1'
+  const daUrlCelular = parametro('celular') === '1'
+  const areaDaUrl = (() => {
+    const partes = (parametro('area-segura') ?? '').split(',').map(Number)
+    if (partes.length !== 4 || partes.some((n) => !Number.isFinite(n) || n < 0)) return undefined
+    const [topo, base, inicio, fim] = partes
+    return { topo, base, inicio, fim }
+  })()
   const quem = parametro('convidado') === '1' ? { uid: null, nome: null } : CONTA_DE_DESENVOLVIMENTO
   // `?abertura={"nota":"x"}` abre o app como se outro pedaço do sistema tivesse pedido.
   const aberta = criarAbertura(
@@ -112,6 +128,45 @@ export function criarSistemaDeDesenvolvimento({
   // (fechar e abrir o app de novo os acha) e somem no F5. No RoqueOS eles moram na
   // conta; aqui a imagem de um quadro salvo antes do F5 aparece quebrada, e é isso.
   const deAnexos = criarAnexosEmMemoria({ appId, uidAtual: () => quem.uid })
+  // O aparelho: celular pela largura da TELA (768, a mesma do RoqueOS) ou por ?celular=1,
+  // e o ponteiro pelo (pointer: coarse). Girar o aparelho e ligar um mouse avisam o app.
+  const consulta = (q) => janela.matchMedia?.(q) ?? null
+  const telaEstreita = consulta('(max-width: 768px)')
+  const toque = consulta('(pointer: coarse)')
+  // A escolha de quem desenvolve (?celular=1 ou a caixa Celular) vence a tela de verdade até
+  // ser desfeita: ligar um mouse não pode voltar para mesa uma moldura de celular.
+  let celularEscolhido = daUrlCelular ? true : null
+  const zero = { topo: 0, base: 0, inicio: 0, fim: 0 }
+  const lerAparelho = () => {
+    const modo = (celularEscolhido ?? telaEstreita?.matches === true) ? 'celular' : 'mesa'
+    return {
+      modo,
+      ponteiro: toque?.matches === true ? 'grosso' : 'fino',
+      // Na mesa não há área segura; no celular, a do ?area-segura (ou nenhuma).
+      areaSegura: modo === 'celular' ? (areaDaUrl ?? zero) : zero,
+    }
+  }
+  const aparelho = criarTela(lerAparelho())
+  for (const q of [telaEstreita, toque]) {
+    q?.addEventListener?.('change', () => aparelho.mudar(lerAparelho()))
+  }
+  // Os atalhos: a página inteira é a janela do app, e ela está ativa enquanto tem o foco.
+  let ativa = true
+  const teclas = criarAtalhos({ ativo: () => ativa })
+  const mac = /Mac|iPhone|iPad/i.test(nav.platform ?? '')
+  if (typeof janela.addEventListener === 'function') {
+    janela.addEventListener('focus', () => (ativa = true))
+    janela.addEventListener('blur', () => (ativa = false))
+    janela.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return
+      const emCampo = Boolean(
+        e.target?.closest?.(
+          'input, textarea, select, [contenteditable=""], [contenteditable="true"]',
+        ),
+      )
+      if (teclas.disparar(teclaDoEvento(e, { mac }), { emCampo })) e.preventDefault?.()
+    })
+  }
   let painel = null
   let idiomaAtual = normalizarIdioma(idioma ?? daUrl ?? nav.language)
   const ouvintesDeIdioma = new Set()
@@ -206,6 +261,8 @@ export function criarSistemaDeDesenvolvimento({
     abertura: aberta.abertura,
     janela: tela.janela,
     anexos: deAnexos.anexos,
+    tela: aparelho.tela,
+    atalhos: teclas.atalhos,
   }
 
   return {
@@ -216,6 +273,11 @@ export function criarSistemaDeDesenvolvimento({
       const entregue = guardados.entregar(arquivo)
       aberta.mudar({ arquivo: entregue })
       return entregue.ref
+    },
+    /** A caixa Celular da janela falsa: true, false, ou null para voltar a seguir a tela. */
+    escolherCelular(celular) {
+      celularEscolhido = celular
+      aparelho.mudar(lerAparelho())
     },
     /** A pessoa saiu da tela cheia por conta própria. */
     sairDaTelaCheia: () => tela.mudar(false),
@@ -234,8 +296,10 @@ const ESTILO_DA_JANELA = `
 .ros-dev-barra{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;
   background:#262b35;color:#e9eaed;font-size:13px;user-select:none}
 .ros-dev-barra b{flex:1;font-weight:600;text-align:center}
+.ros-dev-celular{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
 .ros-dev-barra select{background:#1d2129;color:#e9eaed;border:1px solid #3a4150;border-radius:6px;font-size:12px}
 .ros-dev-palco{position:relative;flex:1;min-height:0}
+.ros-dev-janela--celular{width:390px!important;height:844px!important;resize:none}
 .ros-dev-janela--cheia{position:fixed;inset:0;width:auto!important;height:auto!important;border-radius:0;z-index:100}
 .ros-dev-janela--cheia .ros-dev-barra{display:none}
 .ros-dev-ia{position:absolute;inset:auto 12px 12px 12px;z-index:10;padding:12px 14px;border-radius:10px;
@@ -253,17 +317,18 @@ export function montarNaJanelaFalsa(app, { manifesto, alvo, janela = globalThis,
   const doc = janela.document
   // A moldura existe antes do sistema: é ela que a tela cheia do yarn dev estica.
   const moldura = doc.createElement('div')
-  const { sistema, mudarIdioma, abrirCom, sairDaTelaCheia } = criarSistemaDeDesenvolvimento({
-    appId: app.id,
-    janela,
-    registro,
-    colecoes: manifesto?.colecoes ?? [],
-    pastas: manifesto?.pastas ?? [],
-    aoTelaCheia(ligar) {
-      moldura.classList.toggle('ros-dev-janela--cheia', ligar)
-      return ligar
-    },
-  })
+  const { sistema, mudarIdioma, abrirCom, sairDaTelaCheia, escolherCelular } =
+    criarSistemaDeDesenvolvimento({
+      appId: app.id,
+      janela,
+      registro,
+      colecoes: manifesto?.colecoes ?? [],
+      pastas: manifesto?.pastas ?? [],
+      aoTelaCheia(ligar) {
+        moldura.classList.toggle('ros-dev-janela--cheia', ligar)
+        return ligar
+      },
+    })
   const estilo = doc.createElement('style')
   estilo.textContent = ESTILO_DA_JANELA
   doc.head.appendChild(estilo)
@@ -288,7 +353,72 @@ export function montarNaJanelaFalsa(app, { manifesto, alvo, janela = globalThis,
     opcao.textContent = idioma
     seletor.appendChild(opcao)
   }
-  barra.append(titulo, seletor)
+  // O tema do RoqueOS: as variáveis do contrato com os valores daquele tema, e o accent
+  // do app calculado da `cor`, como a janela do RoqueOS faz. Escrito na moldura, e não no
+  // <html>: o app herda dali, e a página em volta não muda.
+  const temas = doc.createElement('select')
+  temas.setAttribute('aria-label', 'Tema')
+  for (const tema of TEMAS) {
+    const opcao = doc.createElement('option')
+    opcao.value = tema
+    opcao.textContent = tema
+    temas.appendChild(opcao)
+  }
+  const aplicarTema = (tema) => {
+    const valores = {
+      ...variaveisDoTema(tema),
+      ...variaveisDoAccent(manifesto?.cor, { claro: tema === 'claro' }),
+    }
+    // Na moldura e no <html>: o que o app teleporta para o <body> (folha, gaveta) também
+    // precisa do tema, como no RoqueOS, onde as variáveis moram no :root.
+    for (const [nome, valor] of Object.entries(valores)) {
+      moldura.style.setProperty(nome, valor)
+      doc.documentElement.style?.setProperty?.(nome, valor)
+    }
+    moldura.dataset.rosTema = tema
+    temas.value = tema
+  }
+  let temaDaUrl = null
+  try {
+    temaDaUrl = new URL(janela.location?.href ?? '').searchParams.get('tema')
+  } catch {
+    temaDaUrl = null
+  }
+  aplicarTema(TEMAS.includes(temaDaUrl) ? temaDaUrl : 'padrao')
+  temas.addEventListener('change', () => aplicarTema(temas.value))
+  // O aparelho: a moldura vira um celular de 390 por 844 e a tela passa a modo celular.
+  const celular = doc.createElement('input')
+  celular.type = 'checkbox'
+  celular.setAttribute('aria-label', 'Celular')
+  celular.title = 'Celular'
+  const aplicarCelular = (ligado) => {
+    moldura.classList.toggle('ros-dev-janela--celular', ligado)
+    celular.checked = ligado
+  }
+  // A área segura também vai para o CSS, na forma que o app check exige que o app leia
+  // (`var(--safe-area-inset-bottom, env(...))`): no app nativo é ele quem define estas.
+  const aplicarAreaSegura = ({ topo, base, inicio, fim }) => {
+    const rtl = doc.documentElement.dir === 'rtl'
+    const lados = { top: topo, bottom: base, left: rtl ? fim : inicio, right: rtl ? inicio : fim }
+    for (const [lado, px] of Object.entries(lados)) {
+      doc.documentElement.style?.setProperty?.(`--safe-area-inset-${lado}`, `${px}px`)
+    }
+  }
+  const aplicarAparelho = () => {
+    aplicarCelular(sistema.tela.modo() === 'celular')
+    aplicarAreaSegura(sistema.tela.areaSegura())
+  }
+  aplicarAparelho()
+  sistema.tela.aoMudar(aplicarAparelho)
+  // Marcada força o celular; desmarcada volta a seguir a tela de verdade.
+  celular.addEventListener('change', () => escolherCelular(celular.checked ? true : null))
+  // A caixa vai com o nome ao lado, e o rótulo inteiro é clicável.
+  const rotuloDoCelular = doc.createElement('label')
+  rotuloDoCelular.className = 'ros-dev-celular'
+  const textoDoCelular = doc.createElement('span')
+  textoDoCelular.textContent = 'Celular'
+  rotuloDoCelular.append(celular, textoDoCelular)
+  barra.append(titulo, rotuloDoCelular, temas, seletor)
   // O app que abre arquivo ganha um "Abrir arquivo" na barra: é o "abrir com" do Finder.
   if (Array.isArray(manifesto?.abre) && manifesto.abre.length) {
     const escolher = doc.createElement('input')

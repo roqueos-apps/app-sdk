@@ -9,7 +9,15 @@ function elemento(tag) {
   const el = {
     tagName: tag.toUpperCase(),
     filhos: [],
-    style: {},
+    style: {
+      propriedades: {},
+      setProperty(k, v) {
+        el.style.propriedades[k] = String(v)
+      },
+      getPropertyValue: (k) => el.style.propriedades[k] ?? '',
+    },
+    dataset: {},
+    checked: false,
     atributos: {},
     textContent: '',
     value: '',
@@ -48,8 +56,10 @@ export function janelaFalsa({
   storageQuebrado = false,
   dados = new Map(),
   href = 'http://localhost:5173/',
+  midias = {},
 } = {}) {
   const ouvintes = {}
+  const consultas = {}
   const quebra = () => {
     throw new Error('SecurityError')
   }
@@ -63,7 +73,7 @@ export function janelaFalsa({
   const document = {
     head: elemento('head'),
     body: elemento('body'),
-    documentElement: { lang: '', dir: '' },
+    documentElement: Object.assign(elemento('html'), { lang: '', dir: '' }),
     createElement: elemento,
   }
   return {
@@ -71,6 +81,21 @@ export function janelaFalsa({
     document,
     navigator: { language },
     location: { href },
+    // `midias` liga uma consulta de mídia: { '(max-width: 768px)': true }. Trocar depois
+    // com `mudarMidia(consulta, valor)` avisa quem escuta, como o navegador.
+    matchMedia(q) {
+      const lista = { matches: Boolean(midias[q]), ouvintes: [] }
+      lista.addEventListener = (ev, fn) => ev === 'change' && lista.ouvintes.push(fn)
+      ;(consultas[q] ??= []).push(lista)
+      return lista
+    },
+    mudarMidia(q, valor) {
+      midias[q] = valor
+      for (const lista of consultas[q] ?? []) {
+        lista.matches = Boolean(valor)
+        for (const fn of lista.ouvintes) fn({ matches: lista.matches })
+      }
+    },
     localStorage: storage,
     addEventListener: (ev, fn) => (ouvintes[ev] ??= []).push(fn),
     emitir(ev, evento) {

@@ -47,7 +47,7 @@ The whole path, step by step, is in [docs/GETTING-STARTED.md](docs/GETTING-START
 
 ## State and limits
 
-Version 0.3.0 (28/09/2026), contract 1 ([CHANGELOG.md](CHANGELOG.md)). A first-party app runs on the same origin as RoqueOS, so the capability boundary organizes code but is not a security boundary; the community layer, where the contract becomes the boundary, does not exist yet ([SECURITY.md](SECURITY.md)). The `app check` reads the source as text, so it does not see a folder name built at runtime. The full list is in [docs/ARCHITECTURE.md, section 9](docs/ARCHITECTURE.md#9-known-limits).
+Version 0.4.0 (28/11/2026), contract 1 ([CHANGELOG.md](CHANGELOG.md)). A first-party app runs on the same origin as RoqueOS, so the capability boundary organizes code but is not a security boundary; the community layer, where the contract becomes the boundary, does not exist yet ([SECURITY.md](SECURITY.md)). The `app check` reads the source as text, so it does not see a folder name built at runtime. The full list is in [docs/ARCHITECTURE.md, section 9](docs/ARCHITECTURE.md#9-known-limits).
 
 ## Documentation
 

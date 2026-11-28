@@ -11,7 +11,7 @@ import { join, relative, sep } from 'node:path'
 import { IDIOMAS, IDIOMA_CANONICO, IDIOMAS_OBRIGATORIOS_DA_COMUNIDADE } from './idiomas.js'
 import { validarManifesto } from './manifesto.js'
 import { OPCIONAIS } from './contrato.js'
-import { VARIAVEIS_DO_SISTEMA } from './variaveis.js'
+import { VARIAVEIS_COM_RESERVA_DO_AMBIENTE, VARIAVEIS_DO_SISTEMA } from './variaveis.js'
 
 /**
  * Scripts que o npm e o yarn rodam sozinhos no `install`. O RoqueOS instala o
@@ -335,8 +335,26 @@ export function conferirVariaveis(raiz) {
     for (const achado of codigo.matchAll(/var\(\s*(--ros-[a-zA-Z0-9-]+)/g)) {
       if (VARIAVEIS_DO_SISTEMA.includes(achado[1])) continue
       problemas.push(
-        `${onde}:${linhaDe(achado.index)} usa ${achado[1]}, que não está entre as variáveis do sistema que um app pode usar (${VARIAVEIS_DO_SISTEMA.join(', ')})`,
+        `${onde}:${linhaDe(achado.index)} usa ${achado[1]}, que não está entre as variáveis do sistema que um app pode usar (a lista é VARIAVEIS_DO_SISTEMA, em src/variaveis.js do SDK)`,
       )
+    }
+    // A área segura vem do ambiente (0.4.0): só as quatro da lista, e sempre com o `env()`
+    // como reserva. Sem ele o app fica com 0 no iPhone aberto pelo navegador, onde o app
+    // nativo não está lá para definir a variável.
+    for (const achado of codigo.matchAll(
+      /var\(\s*(--safe-area-[a-zA-Z0-9-]+)\s*(,[^;{}]{0,160})?/g,
+    )) {
+      const [, nome, reserva = ''] = achado
+      const linha = linhaDe(achado.index)
+      if (!VARIAVEIS_COM_RESERVA_DO_AMBIENTE.includes(nome)) {
+        problemas.push(
+          `${onde}:${linha} usa ${nome}, que não é da área segura (${VARIAVEIS_COM_RESERVA_DO_AMBIENTE.join(', ')})`,
+        )
+      } else if (!new RegExp(`env\\(\\s*${nome.slice(2)}\\b`).test(reserva)) {
+        problemas.push(
+          `${onde}:${linha} usa ${nome} sem a reserva do ambiente: escreva var(${nome}, env(${nome.slice(2)}))`,
+        )
+      }
     }
     // Declarar é pior que ler: o app está no mesmo documento, e um `--ros-white-rgb`
     // declarado no lugar errado repinta o desktop inteiro. A variável do app usa outro
@@ -350,6 +368,13 @@ export function conferirVariaveis(raiz) {
     for (const achado of declaracoes) {
       problemas.push(
         `${onde}:${linhaDe(achado.index + achado[0].indexOf('--ros-'))} declara ${achado[1]}: o prefixo --ros- é do sistema, a variável do app usa outro`,
+      )
+    }
+    // E declarar zera o valor do app nativo para o documento inteiro, do mesmo jeito que um
+    // --ros- declarado repinta o desktop: a área segura é do sistema.
+    for (const achado of codigo.matchAll(/(?:^|[\s;{'"])(--safe-area-[a-zA-Z0-9-]+)['"]?\s*:/g)) {
+      problemas.push(
+        `${onde}:${linhaDe(achado.index + achado[0].indexOf('--safe-area-'))} declara ${achado[1]}: a área segura é do sistema, o app só lê`,
       )
     }
   }
