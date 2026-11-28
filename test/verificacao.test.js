@@ -218,6 +218,8 @@ describe('cada regra reprova o que diz', () => {
           '.zero { padding-left: var(--safe-area-inset-left, 0px); }',
           '.trocado { padding-right: var(--safe-area-inset-right, env(safe-area-inset-left)); }',
           '.inventada { margin: var(--safe-area-topo, env(safe-area-topo)); }',
+          '.aninhada { padding-bottom: var(--safe-area-inset-bottom, max(0px, env(safe-area-inset-bottom))); }',
+          ':root { --safe-area-inset-bottom: 0px; }',
         ].join('\n'),
       )
     })
@@ -226,6 +228,7 @@ describe('cada regra reprova o que diz', () => {
       'src/a.scss:3 usa --safe-area-inset-left sem a reserva do ambiente: escreva var(--safe-area-inset-left, env(safe-area-inset-left))',
       'src/a.scss:4 usa --safe-area-inset-right sem a reserva do ambiente: escreva var(--safe-area-inset-right, env(safe-area-inset-right))',
       `src/a.scss:5 usa --safe-area-topo, que não é da área segura (${VARIAVEIS_COM_RESERVA_DO_AMBIENTE.join(', ')})`,
+      'src/a.scss:7 declara --safe-area-inset-bottom: a área segura é do sistema, o app só lê',
     ])
     rmSync(p, { recursive: true })
   })

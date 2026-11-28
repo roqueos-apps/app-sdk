@@ -73,7 +73,7 @@ export function janelaFalsa({
   const document = {
     head: elemento('head'),
     body: elemento('body'),
-    documentElement: { lang: '', dir: '' },
+    documentElement: Object.assign(elemento('html'), { lang: '', dir: '' }),
     createElement: elemento,
   }
   return {
